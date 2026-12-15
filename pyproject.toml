@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "invoicekit"
+version = "0.1.0"
+description = "Turn a JSON invoice into a PDF, with exact decimal totals."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+invoicekit = "invoicekit:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+py-modules = ["invoicekit"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
