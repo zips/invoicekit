@@ -108,6 +108,7 @@ class Invoice:
     currency: str = "USD"
     discount_percent: Decimal = Decimal(0)
     notes: str = ""
+    paid: bool = False
 
     @classmethod
     def from_dict(cls, data: Any) -> "Invoice":
@@ -158,6 +159,7 @@ class Invoice:
             currency=currency,
             discount_percent=discount,
             notes=_text(data, "notes", "invoice", required=False),
+            paid=_flag(data, "paid"),
         )
 
     def totals(self) -> Totals:
@@ -176,6 +178,13 @@ class Invoice:
         sign = "-" if amount < 0 else ""
         symbol = SYMBOLS.get(self.currency)
         return f"{sign}{symbol}{body}" if symbol else f"{sign}{body} {self.currency}"
+
+
+def _flag(data: dict, key: str) -> bool:
+    value = data.get(key, False)
+    if not isinstance(value, bool):
+        raise InvoiceError(f"{key}: expected true or false")
+    return value
 
 
 def _date(value: Any, where: str) -> date:
@@ -212,6 +221,7 @@ PAGE_W, PAGE_H = 595, 842  # A4 in points
 MARGIN = 50
 GREY = "0.45 g"
 BLACK = "0 g"
+GREEN = "0.1 0.5 0.3 rg"
 
 
 def text_width(text: str, size: float, bold: bool = False) -> float:
@@ -341,7 +351,10 @@ def render_pdf(invoice: Invoice) -> bytes:
     canvas.text(MARGIN, y + 18, "INVOICE", 24, bold=True)
     canvas.text(PAGE_W - MARGIN, y + 6, invoice.number, 12, bold=True, align="right")
     canvas.text(PAGE_W - MARGIN, y + 22, f"Issued {invoice.issued.isoformat()}", 9, align="right", colour=GREY)
-    canvas.text(PAGE_W - MARGIN, y + 35, f"Due {invoice.due.isoformat()}", 9, align="right", colour=GREY)
+    if invoice.paid:
+        canvas.text(PAGE_W - MARGIN, y + 35, "PAID", 9, bold=True, align="right", colour=GREEN)
+    else:
+        canvas.text(PAGE_W - MARGIN, y + 35, f"Due {invoice.due.isoformat()}", 9, align="right", colour=GREY)
     y += 70
 
     def party(label: str, who: Party, x: float, top: float) -> float:
@@ -388,7 +401,7 @@ def render_pdf(invoice: Invoice) -> bytes:
         y += 16
     canvas.rule(y - 4, x1=_QTY_X - 40, weight=1)
     y += 14
-    canvas.text(_PRICE_X, y, "Total due", 12, bold=True, align="right")
+    canvas.text(_PRICE_X, y, "Total paid" if invoice.paid else "Total due", 12, bold=True, align="right")
     canvas.text(_AMOUNT_X, y, invoice.format(totals.total), 12, bold=True, align="right")
 
     if notes:
@@ -403,7 +416,7 @@ def render_pdf(invoice: Invoice) -> bytes:
     return _assemble(pages, f"Invoice {invoice.number}")
 
 
-def summary(invoice: Invoice) -> dict[str, str]:
+def summary(invoice: Invoice) -> dict[str, Any]:
     totals = invoice.totals()
     return {
         "number": invoice.number,
@@ -413,6 +426,7 @@ def summary(invoice: Invoice) -> dict[str, str]:
         "tax": str(totals.tax_total),
         "total": str(totals.total),
         "due": invoice.due.isoformat(),
+        "paid": invoice.paid,
     }
 
 
@@ -443,7 +457,8 @@ def main(argv: list[str] | None = None) -> int:
     safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in invoice.number)
     target = Path(args.output or f"{safe}.pdf")
     target.write_bytes(render_pdf(invoice))
-    print(f"{target}: {invoice.format(invoice.totals().total)} due {invoice.due.isoformat()}")
+    state = "paid" if invoice.paid else f"due {invoice.due.isoformat()}"
+    print(f"{target}: {invoice.format(invoice.totals().total)} {state}")
     return 0
 
 

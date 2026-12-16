@@ -52,7 +52,8 @@ $ invoicekit invoice.json --totals
   "discount": "120.40",
   "tax": "205.92",
   "total": "1289.49",
-  "due": "2026-03-15"
+  "due": "2026-03-15",
+  "paid": false
 }
 ```
 
@@ -70,6 +71,7 @@ $ invoicekit invoice.json --totals
 | `seller`, `buyer` | yes | `name` required; `address`, `email`, `tax_id` optional |
 | `lines[]` | yes | `description`, `unit_price`; `quantity` defaults to 1, `tax_rate` (percent) to 0 |
 | `notes` | no | Printed under the totals |
+| `paid` | no | `true` stamps the invoice PAID and replaces the due date |
 
 Invalid input stops with exit code 2 and a message naming the field, for example `lines[2].unit_price: 'abc' is not a number`.
 
