@@ -109,6 +109,7 @@ class Invoice:
     discount_percent: Decimal = Decimal(0)
     notes: str = ""
     paid: bool = False
+    reference: str = ""
 
     @classmethod
     def from_dict(cls, data: Any) -> "Invoice":
@@ -160,6 +161,7 @@ class Invoice:
             discount_percent=discount,
             notes=_text(data, "notes", "invoice", required=False),
             paid=_flag(data, "paid"),
+            reference=_text(data, "reference", "invoice", required=False),
         )
 
     def totals(self) -> Totals:
@@ -355,6 +357,8 @@ def render_pdf(invoice: Invoice) -> bytes:
         canvas.text(PAGE_W - MARGIN, y + 35, "PAID", 9, bold=True, align="right", colour=GREEN)
     else:
         canvas.text(PAGE_W - MARGIN, y + 35, f"Due {invoice.due.isoformat()}", 9, align="right", colour=GREY)
+    if invoice.reference:
+        canvas.text(PAGE_W - MARGIN, y + 48, f"Ref {invoice.reference}", 9, align="right", colour=GREY)
     y += 70
 
     def party(label: str, who: Party, x: float, top: float) -> float:
