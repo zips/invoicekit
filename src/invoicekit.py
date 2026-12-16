@@ -436,30 +436,43 @@ def summary(invoice: Invoice) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="invoicekit", description="Turn a JSON invoice into a PDF.")
-    parser.add_argument("source", help="invoice JSON file, or - for standard input")
-    parser.add_argument("-o", "--output", help="PDF to write (default: <number>.pdf)")
+    parser.add_argument("source", nargs="+", help="invoice JSON file(s), or - for standard input")
+    parser.add_argument("-o", "--output", help="PDF to write, or a folder when several files are given (default: <number>.pdf)")
     parser.add_argument("--totals", action="store_true", help="print the totals as JSON and write no PDF")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
 
+    many = len(args.source) > 1
+    if many and args.output:
+        Path(args.output).mkdir(parents=True, exist_ok=True)
+    failed = sum(_process(source, args, many) for source in args.source)
+    return 2 if failed else 0
+
+
+def _process(source: str, args: argparse.Namespace, many: bool) -> int:
+    """Handle one invoice file. Returns 1 when it could not be processed."""
+    label = f"invoicekit: {source}: " if many else "invoicekit: "
     try:
-        raw = sys.stdin.read() if args.source == "-" else Path(args.source).read_text(encoding="utf-8")
+        raw = sys.stdin.read() if source == "-" else Path(source).read_text(encoding="utf-8")
         invoice = Invoice.from_dict(json.loads(raw))
     except OSError as exc:
-        print(f"invoicekit: {exc}", file=sys.stderr)
-        return 2
+        print(f"{label}{exc}", file=sys.stderr)
+        return 1
     except json.JSONDecodeError as exc:
-        print(f"invoicekit: not valid JSON: {exc}", file=sys.stderr)
-        return 2
+        print(f"{label}not valid JSON: {exc}", file=sys.stderr)
+        return 1
     except InvoiceError as exc:
-        print(f"invoicekit: {exc}", file=sys.stderr)
-        return 2
+        print(f"{label}{exc}", file=sys.stderr)
+        return 1
 
     if args.totals:
         print(json.dumps(summary(invoice), indent=2))
         return 0
     safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in invoice.number)
-    target = Path(args.output or f"{safe}.pdf")
+    if many:
+        target = Path(args.output or ".") / f"{safe}.pdf"
+    else:
+        target = Path(args.output or f"{safe}.pdf")
     target.write_bytes(render_pdf(invoice))
     state = "paid" if invoice.paid else f"due {invoice.due.isoformat()}"
     print(f"{target}: {invoice.format(invoice.totals().total)} {state}")

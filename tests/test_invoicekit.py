@@ -158,6 +158,17 @@ def test_cli_writes_pdf_and_prints_totals(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["total"] == "1259.97"
 
 
+def test_cli_batch_writes_one_pdf_per_invoice_and_reports_bad_files(tmp_path, capsys):
+    good, bad = tmp_path / "a.json", tmp_path / "b.json"
+    good.write_text(json.dumps(data(number="INV-1")), encoding="utf-8")
+    bad.write_text(json.dumps(data(number="INV-2", lines=[])), encoding="utf-8")
+    out = tmp_path / "pdfs"
+    assert invoicekit.main([str(good), str(bad), "-o", str(out)]) == 2
+    assert check_structure((out / "INV-1.pdf").read_bytes()) == 1 and not (out / "INV-2.pdf").exists()
+    assert "b.json: lines: at least one" in capsys.readouterr().err
+    assert invoicekit.main([str(good), str(good), "-o", str(out)]) == 0
+
+
 def test_cli_reports_errors_on_stderr(tmp_path, capsys):
     source = tmp_path / "bad.json"
     source.write_text(json.dumps(data(lines=[])), encoding="utf-8")

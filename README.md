@@ -59,6 +59,8 @@ $ invoicekit invoice.json --totals
 
 `invoicekit - -o out.pdf` reads the JSON from standard input, which makes it easy to call from another program.
 
+Several files at once: `invoicekit invoices/*.json -o pdfs/` writes one PDF per invoice into the folder and exits 2 if any of them is invalid.
+
 ## Fields
 
 | Field | Required | Notes |
