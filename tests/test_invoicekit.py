@@ -124,6 +124,16 @@ def test_pdf_is_well_formed_and_carries_the_figures():
         assert expected in pdf
 
 
+def test_paid_invoices_are_stamped_and_drop_the_due_date():
+    pdf = render_pdf(Invoice.from_dict(data(paid=True)))
+    assert check_structure(pdf) == 1
+    assert b"(PAID)" in pdf and b"(Total paid)" in pdf
+    assert b"Due 2026" not in pdf and b"Total due" not in pdf
+    assert b"(PAID)" not in render_pdf(Invoice.from_dict(data()))
+    with pytest.raises(InvoiceError, match="paid: expected true or false"):
+        Invoice.from_dict(data(paid="yes"))
+
+
 def test_long_invoices_flow_onto_more_pages():
     lines = [{"description": f"Service item number {n} " + "with a long description " * 4, "unit_price": n + 1} for n in range(60)]
     pdf = render_pdf(Invoice.from_dict(data(lines=lines)))
