@@ -72,6 +72,7 @@ $ invoicekit invoice.json --totals
 | `lines[]` | yes | `description`, `unit_price`; `quantity` defaults to 1, `tax_rate` (percent) to 0 |
 | `notes` | no | Printed under the totals |
 | `paid` | no | `true` stamps the invoice PAID and replaces the due date |
+| `reference` | no | Your customer's PO or reference number, printed in the header |
 
 Invalid input stops with exit code 2 and a message naming the field, for example `lines[2].unit_price: 'abc' is not a number`.
 
