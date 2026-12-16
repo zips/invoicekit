@@ -134,6 +134,11 @@ def test_paid_invoices_are_stamped_and_drop_the_due_date():
         Invoice.from_dict(data(paid="yes"))
 
 
+def test_reference_is_printed_when_given():
+    assert b"(Ref PO-7781)" in render_pdf(Invoice.from_dict(data(reference="PO-7781")))
+    assert b"(Ref " not in render_pdf(Invoice.from_dict(data()))
+
+
 def test_long_invoices_flow_onto_more_pages():
     lines = [{"description": f"Service item number {n} " + "with a long description " * 4, "unit_price": n + 1} for n in range(60)]
     pdf = render_pdf(Invoice.from_dict(data(lines=lines)))
